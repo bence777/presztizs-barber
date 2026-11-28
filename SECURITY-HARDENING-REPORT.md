@@ -1,3 +1,17 @@
+# 2026-11-28 adatbázis-átállítási frissítés
+
+A felhasználó külön engedélyével a core/Auth/outbox és reminder migrációk a
+Supabase-projekten alkalmazva lettek, a vendégadatok titkosításával együtt.
+A helyi migrációfájlok verziói a szolgáltató által visszaigazolt verziókra
+frissültek; a távoli migrációs nyilvántartást nem írtuk át. A korábbi alábbi
+kiadási státuszok előzményként olvasandók. A mentés, visszaállítási próba,
+verziók és ellenőrzések: [docs/customer-data-encryption.txt](docs/customer-data-encryption.txt).
+Külső tárhelyre deployment és új Cron/worker-ütemezés nem történt: az alkalmazás
+csak helyben fut. Ez nem zárja le a teljes riport minden szolgáltatói/MFA/monitoring
+teendőjét; a meglévő leaked-password-protection figyelmeztetés is fennmaradt.
+
+---
+
 # DEMETERS – security hardening átadás
 
 Dátum: 2026. november 27., Europe/Budapest. Kiindulás: `c47e324`; fejlesztési branch: `security-hardening`. A módosítások a helyi munkakönyvtárban találhatók.
@@ -28,9 +42,9 @@ Az eredeti `BIZTONSAGI_AUDIT.md` megmaradt. A Pages Router, a magyar/angol URL-e
 
 A Supabase CLI-val létrehozott új migrációk, ebben a sorrendben:
 
-1. `20261127221722_security_hardening_core.sql`: privát üzleti/biztonsági beállítások, limiter/backoff, kvóta, revision mezők/triggerek, idempotenciakulcsok, SET NULL és anonimizálás.
-2. `20261127221728_security_hardening_auth.sql`: eszköz–Auth-session kötés, AAL2/RLS, abszolút és idle limitek, deaktiválási visszavonás, friss MFA végleges törléshez.
-3. `20261127221729_security_hardening_outbox.sql`: outbox/audit, foglalási eseménytriggerek, claim/ack/maintenance RPC, csak olvasó havi blokkok, verziózott órarend/ismétlés/fiókvéglegesítés.
+1. `20261128171240_security_hardening_core.sql`: privát üzleti/biztonsági beállítások, limiter/backoff, kvóta, revision mezők/triggerek, idempotenciakulcsok, SET NULL és anonimizálás.
+2. `20261128171244_security_hardening_auth.sql`: eszköz–Auth-session kötés, AAL2/RLS, abszolút és idle limitek, deaktiválási visszavonás, friss MFA végleges törléshez.
+3. `20261128171248_security_hardening_outbox.sql`: outbox/audit, foglalási eseménytriggerek, claim/ack/maintenance RPC, csak olvasó havi blokkok, verziózott órarend/ismétlés/fiókvéglegesítés.
 4. `20261127222902_reconcile_public_seo_profiles.sql`: hiányzó publikus profil/fordítás/slug-history elemek. Meglévő slugot, bio-t és fordítást nem ír felül. Kétszer újrafuttatva is ellenőrzött.
 
 A core/Auth/outbox migrációk normál, egyszer alkalmazandó verziózott migrációk, tranzakcióval. A negyedik kifejezetten reconciliation célra újrafuttatható. A régi `20261127105305_public_seo_profiles.sql` fájlt nem módosítottam; az éles adatbázison sem ezt, sem a teljes történetet nem futtattam újra.
@@ -245,9 +259,9 @@ Az alábbi manifest a `c47e324` állapothoz képest készült. Az eredeti, már 
 - `pages/api/security-jobs.js`
 - `proxy.js`
 - `scripts/scan-secrets.mjs`
-- `supabase/migrations/20261127221722_security_hardening_core.sql`
-- `supabase/migrations/20261127221728_security_hardening_auth.sql`
-- `supabase/migrations/20261127221729_security_hardening_outbox.sql`
+- `supabase/migrations/20261128171240_security_hardening_core.sql`
+- `supabase/migrations/20261128171244_security_hardening_auth.sql`
+- `supabase/migrations/20261128171248_security_hardening_outbox.sql`
 - `supabase/migrations/20261127222902_reconcile_public_seo_profiles.sql`
 - `supabase/sql/security_hardening_preflight.sql`
 - `supabase/sql/security_hardening_schedule.sql`

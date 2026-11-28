@@ -1,0 +1,162 @@
+DEMETERS – vendégadatok titkosítása – 2026. november 28.
+
+Állapot
+A fdvhdpguhqjmoojarurz Supabase-projekten az átállítás ELKÉSZÜLT, a felhasználó
+jóváhagyásával. Titkosítva: 1 vendégprofil, 140 foglalás, 3 havi sorozat,
+94 értesítési bejegyzés; összesen 683 személyesadat-mező. A szigorú ellenőrzés
+aktív (enforced=true), az öt tároló minden remaining számlálója nulla.
+A felhasználó megerősítette, hogy az alkalmazás jelenleg csak helyben fut.
+A localhost:3000 szervert az átállítás idejére leállítottuk, majd visszaindítottuk.
+A szükséges kulcsok a Gitből kizárt .env.local fájlban vannak, értékeiket nem
+naplóztuk. Vercel-kapcsolat vagy külső kiadás nem volt szükséges és nem történt.
+
+A mentésre és az öt migráció kibővített hatására külön felhasználói engedély
+érkezett az automatikus jóváhagyási ellenőrzés kérése után. A mentést a
+.backups/customer-before-encryption-20261128.json.enc fájl tartalmazza,
+független CUSTOMER_DATA_BACKUP_KEY kulccsal titkosítva. A fájl és a könyvtára
+Gitből kizárt; a fájl jogosultsága 0600. A kulcs szintén a .env.local fájlban van.
+A mentés az érintett public/private táblákat, azok definícióit/jogosultságait,
+valamint a hivatkozott Auth-azonosítókat/e-mail-címeket tartalmazza. Nem a teljes
+Supabase Auth szolgáltatás jelszó-/session-/MFA-mentése; azokat nem módosítottuk.
+A mentést tulajdonos által olvasható ideiglenes helyi PostgreSQL-be visszatöltöttük,
+az összes átállítás sikeres volt rajta, a tesztadatbázist utána töröltük.
+
+Alkalmazott távoli és hozzájuk igazított helyi migrációverziók:
+20261128171240_security_hardening_core.sql
+20261128171244_security_hardening_auth.sql
+20261128171248_security_hardening_outbox.sql
+20261128171251_booking_reminders_and_cancellation.sql
+20261128171255_customer_data_encryption.sql
+20261128171532_customer_encryption_activation_guard.sql
+
+Az első öt fájl eredeti előkészítési verziója rendre 20261127221722,
+20261127221728, 20261127221729, 20261128095716 és 20261128164357 volt.
+Az aktiválás apró javításának helyi előkészítési verziója 20261128171503 volt.
+A helyi fájlneveket a szolgáltató által visszaigazolt verziókhoz igazítottuk,
+a távoli migrációs előzményeket nem írtuk át. A régebbi, már korábban igazolt
+registry-eltéréseket ez nem rendezi; teljes történetet továbbra sem szabad vakon
+újrafuttatni. A public profilok külön SEO-reconciliation migrációja nem volt
+része ennek az átállításnak.
+
+Utóellenőrzés: a szerver által visszafejtett vendégprofil és mind a 140 foglalás
+összes korábban tárolt oszlopa egyezik a mentéssel; a havi sorozatok kapcsolati
+adatai is egyeznek. A backfill újrafuttatása minden táblán changed=0.
+A Supabase safeupdate ellenőrzése miatt az aktiváló függvény explicit
+WHERE singleton=true feltételt kapott a külön javító migrációban. Az aktiválás
+REST-en keresztül is sikeres. Visszagörgetett SQL-próba igazolta a plaintext
+írás elutasítását, meglévő rekordot nem módosítottunk vele.
+GET / és GET /api/booking/config: 200 OK; 7 fodrász, 21 szolgáltatás.
+GET /api/guest/me süti nélkül: az elvárt 401. Valódi vendégnek nem ment tesztlevél.
+A korábbi eszközök admin Auth-session kötés nélküliek, ezért új adminbelépés kell.
+Időzített worker nem lett létrehozva: csak helyi alkalmazás fut, a Supabase Cron
+nem érhetné el a localhostot. Az eredeti demeters-purge-expired-devices job megmaradt.
+Az értesítési sor 94 várakozó emlékeztetőt tartalmaz, de ütemezett kézbesítést
+ez a munka nem indított el.
+
+Advisor: nincs új WARN/ERROR. A private táblákon és a két szerver által kezelt
+public táblán az RLS-without-policy INFO szándékos: a böngészős szerepek nem
+kapnak közvetlen hozzáférést. A korábban meglévő leaked-password-protection WARN
+megmaradt; nem a titkosításhoz tartozó új hiba.
+Forrás: https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy
+Forrás: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+
+Mely adatokat védi
+- public.guest_profiles: full_name, phone.
+- public.booking_appointments és private.booking_monthly_series:
+  guest_name, guest_email, guest_phone.
+- Ugyanezek másolatai a private.notification_outbox payload és a
+  private.booking_idempotency result JSON-jaiban.
+
+A Supabase Auth bejelentkezési e-mail-címét az Auth szolgáltatás továbbra is
+kezeli: erre szüksége van az azonosításhoz és a kódküldéshez. A jelszavak kezelését
+is a Supabase Auth végzi. A jogosult vendég/fodrász képernyőjén és az elküldött
+levelekben a szükséges adatok olvashatóak. Ez tárolási titkosítás az alkalmazás
+szerverén végzett visszafejtéssel; nem végpontok közötti üzenettitkosítás.
+A korábbi mentések és a már elküldött levelek tartalmát az átállítás nem írja át.
+
+Működés
+AES-256-GCM, mezőnként véletlen 12 bájtos nonce és 16 bájtos hitelesítési tag.
+A titkosított mező formátuma: enc:v1:kulcsazonosító:keresési_azonosító:nonce:tag:adat.
+A mező típusa, a verzió, a kulcsazonosító és az e-mail keresési azonosítója AAD.
+Más mezőbe másolt, sérült vagy ismeretlen kulcsú titkosított adat visszafejtése
+hibával leáll; nem jelenítünk meg hibás adatot, és nem írunk titkosítatlanul.
+A kulcsok kizárólag a Next.js szerver környezetében vannak, nem az adatbázisban.
+
+E-mail-egyezést egy külön kulcsú HMAC-SHA-256 index kezel. Az azonos címek
+összetartozása látható az indexben, maga a cím nem. A véletlen nonce miatt azonos
+cím két titkosítása eltérő. A keresési indexek nem kerülnek böngészős válaszokba.
+Az átmeneti régi rekordokhoz a lekérdezés SHA-256 digestet is használ; az átállítás
+után a tárolt indexek HMAC-alapúak. Az RLS és az admin eszköz-/MFA-ellenőrzés megmarad.
+
+Környezeti változók, kizárólag szerveroldalon
+CUSTOMER_DATA_ACTIVE_KEY=v1
+CUSTOMER_DATA_KEYS={"v1":"32 véletlen bájt base64 kódolva"}
+CUSTOMER_DATA_LOOKUP_KEY=független 32 véletlen bájt base64 kódolva
+
+Helyi kulcsgenerálás, értékek naplózása nélkül:
+node scripts/customer-data-keys.mjs .env.local
+
+A parancs kizárólag Git által figyelmen kívül hagyott env-fájlt fogad el, és
+meglévő kulcsokat nem cserél le. A létrehozott kulcsokról külön biztonságos mentés
+kell: elvesztésük esetén az adatok nem fejthetők vissza. A kulcsok és az adatbázis
+mentése külön hozzáférésű helyen legyen. A három változót az éles alkalmazásban
+és a backfill futtatásához ugyanazzal az értékkel kell beállítani. Nem lehetnek
+NEXT_PUBLIC_ változók. A helyi kulcsokat nem szabad újragenerálni, ha már velük
+titkosítottunk adatokat. Preview környezet csak akkor kapjon production kulcsot,
+ha production adatbázishoz való hozzáférését is kifejezetten engedélyezték.
+
+Új környezetre történő későbbi kiadás sorrendje
+1. Biztonságos adatbázismentés; írások, havi materializálás és outbox/Cron workerek
+   szüneteltetése a karbantartási ablakra. Régi apppéldány ne írhasson vagy küldhessen
+   levelet az átalakítás közben. A vegyes plaintext/HMAC állapotban a DB-n belüli
+   régi és új e-mail-egyezések nem egyenértékűek, ezért ez az ablak nem hagyható ki.
+2. A korábbi hardening és reminder migrációk sémáját előbb egyeztetni kell.
+   A docs/booking-rate-limit-repair.txt korábbi ellenőrzésekor ezek nem mind
+   voltak alkalmazva; a jelenlegi projekt már megkapta a fenti migrációkat.
+   Nem szabad a teljes régi migrációsort vakon újrafuttatni.
+   A titkosítási migráció hiányzó előfeltételnél tranzakciósan leáll.
+3. A szerver három kulcsváltozójának beállítása és biztonságos mentése.
+4. supabase/migrations/20261128171255_customer_data_encryption.sql, majd a
+   20261128171532_customer_encryption_activation_guard.sql alkalmazása.
+   A migráció először még engedi a régi formátumot, és nem titkosít át adatot.
+5. Az új alkalmazás kiadása a beállított kulcsokkal, az írások még szünetelnek.
+6. Előnézet, a kívánt projekt env-fájljával:
+   node --experimental-default-type=module --env-file=.env.local scripts/encrypt-customer-data.mjs
+7. Átalakítás és szigorú DB-ellenőrzés aktiválása:
+   node --experimental-default-type=module --env-file=.env.local scripts/encrypt-customer-data.mjs --apply --activate
+8. A kimenetben enforced=true és minden remaining számláló 0 legyen. Ezután
+   profil-, foglalási, adminnaptár-, havi ismétlés- és outbox-ellenőrzés az új appon,
+   majd a karbantartási ablak feloldása és a workerek indítása.
+
+A backfill 100-as lapokban dolgozik. Minden mezőt visszafejt és összehasonlít
+az eredetivel a mentés előtt. A DB a régi mezőértékeket is ellenőrzi (CAS),
+így párhuzamos szerkesztést nem ír felül; eltérésnél a teljes batch visszagörget.
+Nem naplóz vendégadatot vagy kulcsot, csak táblánkénti számlálókat. A folyamat
+újraindítható: a már titkosított mezőket hitelesíti és változatlanul hagyja.
+Az átalakítás nem hoz létre audit-/e-mail-eseményt, nem léptet revisiont, nem
+módosít időpontot vagy profilfrissítési időt. A fióktörlés továbbra is anonimizál.
+Az aktivált DB-védelem az alkalmazást megkerülő plaintext-írást is elutasítja.
+
+Megismételhető ellenőrzések az engedélyezett helyi mentéssel:
+node --env-file=.env.local scripts/customer-db-backup.mjs --check .backups/customer-before-encryption-20261128.json.enc
+node --experimental-default-type=module --env-file=.env.local scripts/rehearse-customer-encryption.mjs .backups/customer-before-encryption-20261128.json.enc
+node --experimental-default-type=module --env-file=.env.local scripts/verify-customer-encryption.mjs .backups/customer-before-encryption-20261128.json.enc
+A rehearsal ideiglenes helyi PostgreSQL-t indít, nem kapcsolódik Supabase-hez.
+A verify olvas az aktuális Supabase-ből és a helyi alkalmazásból; értékeket nem naplóz.
+A verify szigorú összehasonlítása csak új üzleti szerkesztésig fog teljes egyezést
+adni a régi mentéssel. Szándékos új foglalás vagy profilmódosítás utáni eltérés
+nem jelenti önmagában a titkosítás hibáját.
+
+Kulcsrotáció és hibajavítás
+Új AES-kulcs új azonosítóval hozzáadható a CUSTOMER_DATA_KEYS objektumhoz, majd
+CUSTOMER_DATA_ACTIVE_KEY átállítható. A régi kulcsokat meg kell tartani mindaddig,
+amíg régi rekordok vagy azok mentései léteznek. A backfill nem rejtjelezi újra az
+érvényes régi kulcsú adatokat. A HMAC lookup kulcsát nem lehet önmagában cserélni:
+az külön, minden indexet egyeztető karbantartási átállítást igényel.
+Hibánál az írások és workerek maradjanak szüneteltetve. Javított, titkosítással
+kompatibilis buildet kell kiadni; a korábbi, titkosítást nem ismerő build nem tudja
+olvasni a már átalakított adatokat. A kulcsokat nem szabad eltávolítani rollbacknél.
+
+Források
+Node.js AES-GCM API: https://nodejs.org/docs/latest-v22.x/api/crypto.html
+Supabase RLS: https://supabase.com/docs/guides/database/postgres/row-level-security

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {decodedBody,lookupQuery} from './fixtures/customer-data.mjs';
 process.env.SUPABASE_URL='https://test.supabase.co';
 process.env.SUPABASE_SECRET_KEY='sb_secret_fake_for_tests_only';
 const {parseCalendarRange,createAdminAppointment,editAdminAppointment,deleteAdminAppointment}=await import('../lib/server/adminCalendar.js');
@@ -12,7 +13,7 @@ let saved=null;
 const defaultInput={revision:1,staffId:'barber-1',serviceId:'hajvagas',date:'2026-11-12',time:'10:30',guestName:'Teszt Vendég',guestEmail:'test@example.com',guestPhone:'+36301234567',status:'confirmed'};
 const originalFetch=globalThis.fetch;
 globalThis.fetch=async(raw,opts={})=>{
- const u=new URL(raw),table=u.pathname.split('/').pop(),method=opts.method||'GET',body=opts.body?JSON.parse(opts.body):null;
+ const u=new URL(raw),table=u.pathname.split('/').pop(),method=opts.method||'GET',body=decodedBody(opts.body);
  const service=[{id:'hajvagas',staff_id:'barber-1',name:'Hajvágás',duration_minutes:30,price_huf:6000}];
  const staff=[{id:'barber-1',name:'Első Barber',email:null}];
  let value=[];
@@ -25,7 +26,7 @@ globalThis.fetch=async(raw,opts={})=>{
    if(method==='POST'){saved=body;value=[{id:bookingId,...body}];}
    else if(method==='PATCH'){saved=body;booking={...booking,...body};value=[booking];}
    else if(method==='DELETE'){saved='deleted';value=[{id:bookingId}];}
-   else if(u.searchParams.get('guest_email'))value=u.searchParams.get('guest_email')==='eq.linked@example.com'?[{user_id:userId}]:[];
+   else if(u.searchParams.get('guest_email_lookup'))value=u.searchParams.get('guest_email_lookup').startsWith(lookupQuery('linked@example.com'))?[{user_id:userId}]:[];
    else if(u.searchParams.get('starts_at'))value=[];
    else value=[booking];
  }

@@ -1,6 +1,12 @@
 DEMETERS – helyi fejlesztés és hiányzó adatbázis-migrációk
 2026. november 28.
 
+LEGÚJABB ÁLLAPOT: a core/Auth/outbox, reminder és titkosítási migrációk azóta
+felhasználói engedéllyel alkalmazva lettek. A helyi szerver újra fut, a kapcsolati
+adatok titkosítottak, a /api/booking/config 200 OK. Az alábbi korábbi hibaleírás
+előzmény; a jelenlegi állapot és pontos verziók: docs/customer-data-encryption.txt.
+Adminoknak új belépés szükséges. A .env.local titkosítási kulcsait meg kell őrizni.
+
 Indítás: npm run dev
 A fejlesztői kimenet külön .next-dev könyvtárba kerül. Az npm run build / npm run start továbbra is a .next könyvtárat használja; a DEMETERS_BUILD_DIR explicit felülírás megmaradt. A next.config.js változása után a már futó szervert állítsd le, majd indítsd újra. A külön könyvtár megelőzi, hogy egy párhuzamos production build felülírja a dev fájljait. Az eredeti ENOENT pontos kiváltó eseménye a naplóból nem bizonyítható; az újraindítás után a GET / már 200 volt.
 
@@ -9,11 +15,11 @@ A PGRST202 nem átmeneti hálózati probléma. A PostgREST nem találja a hívot
 Az érdemi javítás a meglévő kiadási terv szerinti adatbázis-frissítés. Nem szabad a limitert kikapcsolni, vagy az összes régi migrációt vakon újrafuttatni: a migrációs nyilvántartás korábban igazoltan eltér a tényleges sémától.
 
 A felülvizsgálandó és sorrendben alkalmazandó új migrációk:
-20261127221722_security_hardening_core.sql
-20261127221728_security_hardening_auth.sql
-20261127221729_security_hardening_outbox.sql
+20261128171240_security_hardening_core.sql
+20261128171244_security_hardening_auth.sql
+20261128171248_security_hardening_outbox.sql
 20261127222902_reconcile_public_seo_profiles.sql
-20261128095716_booking_reminders_and_cancellation.sql
+20261128171251_booking_reminders_and_cancellation.sql
 
 A mentés, előellenőrzés és kiadás részletes lépései a SECURITY-HARDENING-REPORT.md 8. szakaszában vannak. Éles módosítás ebben a munkában nem történt. A séma-cache frissítése önmagában nem hozza létre a hiányzó függvényeket.
 

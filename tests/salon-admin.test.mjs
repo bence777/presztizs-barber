@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {decodedBody} from './fixtures/customer-data.mjs';
 process.env.SUPABASE_URL='https://test.supabase.co';
 process.env.SUPABASE_SECRET_KEY='sb_secret_fake_test';
 process.env.SUPABASE_PUBLISHABLE_KEY='sb_publishable_fake_test';
@@ -15,7 +16,7 @@ let calls=[],off=[],existing=[],hours=[{opens:'09:00:00',closes:'12:00:00'},{ope
 const service={id:'hajvagas',staff_id:'barber-1',name:'Hajvágás',duration_minutes:30,price_huf:6000,active:true};
 const input={staffId:'barber-1',serviceId:'hajvagas',date:'2026-11-20',time:'10:00',guestName:'Telefonos Vendég',guestPhone:'+36301234567',guestEmail:''};
 globalThis.fetch=async(raw,opts)=>{
- const url=new URL(raw),table=url.pathname.split('/').pop(),method=opts.method,body=opts.body&&JSON.parse(opts.body);calls.push({table,url,method,body,headers:opts.headers});
+ const url=new URL(raw),table=url.pathname.split('/').pop(),method=opts.method,body=decodedBody(opts.body);calls.push({table,url,method,body,headers:opts.headers});
  let data=[];
  if(table==='booking_services')data=[service];
  if(table==='booking_staff')data=[{id:'barber-1',name:'Paliga Zoltán',active:true}];

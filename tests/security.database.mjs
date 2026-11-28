@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {randomUUID,createHash} from 'node:crypto';
+import {customerDataDatabase} from './customer-data.database.mjs';
 export async function hardeningDatabase({client,pg,check,owner,barber,guest}) {
  await client.query('reset role');
  const sid=randomUUID(),bsid=randomUUID(),ssid=randomUUID(),second='44444444-4444-4444-8444-444444444444';
@@ -20,7 +21,7 @@ export async function hardeningDatabase({client,pg,check,owner,barber,guest}) {
   assert.equal((await client.query("select public.booking_rate_limit($1,1,60) r",['9'.repeat(64)])).rows[0].r.hits,3);
   assert.equal((await client.query('select count(*)::int n from public.booking_appointments')).rows[0].n,before);
  });
- for(const file of ['20261127221722_security_hardening_core.sql','20261127221728_security_hardening_auth.sql','20261127221729_security_hardening_outbox.sql'])await client.query(await read(file));
+ for(const file of ['20261128171240_security_hardening_core.sql','20261128171244_security_hardening_auth.sql','20261128171248_security_hardening_outbox.sql'])await client.query(await read(file));
  await client.query('update public.trusted_devices set auth_session_id=case when user_id=$1 then $2::uuid when user_id=$4 then $3::uuid else $5::uuid end where scope=\'admin\'',[owner,sid,bsid,barber,ssid]);
  const identity=async(id,aal='aal2',conn=client)=>{await conn.query('reset role');await conn.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify(id?{sub:id,role:'authenticated',aal,session_id:id===owner?sid:id===barber?bsid:ssid,amr:[{method:'totp',timestamp:Math.floor(Date.now()/1000)}]}:{role:'service_role'})]);await conn.query("select set_config('request.headers',$1,false)",[JSON.stringify({'x-demeters-admin-device':(id===owner?'A':id===barber?'B':'D').repeat(43),'x-request-id':randomUUID()})]);await conn.query(`set role ${id?'authenticated':'service_role'}`);};
  await check('hardening migrations preserve existing appointments and private tables deny all browser access',async()=>{
@@ -142,7 +143,7 @@ export async function hardeningDatabase({client,pg,check,owner,barber,guest}) {
   assert.deepEqual((await client.query("select public_slug,bio,bio_en from public.booking_staff where id='qa-one'")).rows,before);
  });
  await client.query('reset role');await client.query("select set_config('request.jwt.claims','{}',false)");
- await client.query(await read('20261128095716_booking_reminders_and_cancellation.sql'));
+ await client.query(await read('20261128171251_booking_reminders_and_cancellation.sql'));
  let reminderBooking;
  await check('appointment reminder is queued exactly four hours before the start',async()=>{
   const service=(await client.query("select id from public.booking_services where staff_id='qa-one' and active and archived_at is null limit 1")).rows[0].id;
@@ -170,4 +171,12 @@ export async function hardeningDatabase({client,pg,check,owner,barber,guest}) {
   await identity(null);assert.equal((await client.query('select * from public.booking_cancel_guest($1,$2,$3)',[row.id,guest,row.revision])).rowCount,0);
  });
 
+ // Fresh sign-ins after the revocation tests; encryption checks use valid sessions.
+ await client.query('reset role');
+ await client.query('insert into auth.sessions(id,user_id) values($1,$2),($3,$4) on conflict(id) do nothing',[sid,owner,bsid,barber]);
+ await client.query(`insert into public.trusted_devices(user_id,scope,credential_hash,device_name,expires_at,auth_session_id)
+ values($1,'admin',encode(sha256(convert_to(repeat('A',43),'UTF8')),'hex'),'Encryption owner',now()+interval '7 days',$2),
+ ($3,'admin',encode(sha256(convert_to(repeat('B',43),'UTF8')),'hex'),'Encryption barber',now()+interval '7 days',$4)
+ on conflict(credential_hash) do update set created_at=now(),last_seen_at=now(),expires_at=excluded.expires_at,auth_session_id=excluded.auth_session_id`,[owner,sid,barber,bsid]);
+ await customerDataDatabase({client,check,owner,barber,identity});
 }

@@ -10,6 +10,9 @@ const patterns=[
  ['private key',/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/],
  ['service-role JWT',/eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{40,}\.[A-Za-z0-9_-]{30,}/],
  ['AWS access key',/\bAKIA[A-Z0-9]{16}\b/],
+ ['customer lookup key',/CUSTOMER_DATA_LOOKUP_KEY\s*=\s*['"]?[A-Za-z0-9+/]{43}=/],
+ ['customer database backup key',/CUSTOMER_DATA_BACKUP_KEY\s*=\s*['"]?[A-Za-z0-9+/]{43}=/],
+ ['customer encryption keyring',/CUSTOMER_DATA_KEYS\s*=\s*['"]?\{[^}\r\n]*"[a-zA-Z0-9_-]+"\s*:\s*"[A-Za-z0-9+/]{43}="/],
 ];
 let failed=false,count=0;
 for(const file of files){if(file==='scripts/scan-secrets.mjs')continue;let bytes;try{bytes=readFileSync(file)}catch{continue}if(bytes.includes(0)||bytes.length>4_000_000)continue;count++;

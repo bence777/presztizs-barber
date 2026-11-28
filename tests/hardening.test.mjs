@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './fixtures/customer-data.mjs';
 import sharp from 'sharp';
 import {createRequire} from 'node:module';
 import {httpRequest,requestContext,UpstreamError} from '../lib/server/http.js';
