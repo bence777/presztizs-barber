@@ -1,5 +1,12 @@
 DEMETERS – vendégadatok titkosítása – 2026. november 28.
 
+LEGÚJABB FRISSÍTÉS: azóta a felhasználó kérésére létrejött a Vercel-/Cloudflare-
+hozzáférés, a meglévő titkosítási kulcsok a Vercel Production környezetébe is
+bekerültek, és új Production kiadás került a https://demeters.vercel.app címre.
+Az alábbi korábbi, csak helyi futásra vonatkozó státusz az adatbázis-átállítás
+időpontját írja le. Az új környezeti fájlok, widget és kiadás részletei:
+docs/vercel-environment.txt. Az adatbázis titkosítási kulcsait nem generáltuk újra.
+
 Állapot
 A fdvhdpguhqjmoojarurz Supabase-projekten az átállítás ELKÉSZÜLT, a felhasználó
 jóváhagyásával. Titkosítva: 1 vendégprofil, 140 foglalás, 3 havi sorozat,

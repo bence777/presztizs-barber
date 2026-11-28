@@ -1,0 +1,13 @@
+.git/
+.vercel/
+.backups/
+.env*
+.next*/
+node_modules/
+playwright-report/
+test-results/
+supabase/.temp/
+.agents/
+.codex/
+.aws/
+.DS_Store

@@ -1,0 +1,78 @@
+DEMETERS – Vercel Production környezet – 2026. november 28.
+
+A felhasználó kérésére és saját böngészős Vercel-/Cloudflare-bejelentkezése után
+a meglévő balogh-bence-projects/presztizs-barber projekt beállítása elkészült.
+Nem jött létre új Vercel-projekt, nem módosult előfizetés vagy DNS.
+
+Beállított Production változók
+CUSTOMER_DATA_ACTIVE_KEY – a már használt helyi azonosító.
+CUSTOMER_DATA_KEYS – változatlan meglévő kulcsgyűjtemény, Secretként.
+CUSTOMER_DATA_LOOKUP_KEY – változatlan meglévő HMAC-kulcs, Secretként.
+RATE_LIMIT_SECRET – új, 32 véletlen bájtos, hex kódolású érték, Secretként.
+CRON_SECRET – külön új, 32 véletlen bájtos, hex kódolású érték, Secretként.
+TURNSTILE_SECRET_KEY – az új Cloudflare-widget titkos kulcsa, Secretként.
+NEXT_PUBLIC_TURNSTILE_SITE_KEY – ugyanannak a widgetnek a publikus site key értéke.
+TURNSTILE_HOSTNAMES – a lenti négy domain vesszővel elválasztva.
+SITE_URL=https://demeters.vercel.app
+
+A meglévő Supabase/Resend/session változók és NEXT_PUBLIC_SITE_URL megmaradtak.
+A CUSTOMER_DATA_BACKUP_KEY helyben maradt, nem került a Vercelbe.
+A feltöltő az értékeket stdin-en adta át a CLI-nek: nem szerepeltek a
+parancssori argumentumokban vagy a naplóban. A Secret típusú kulcsokat nem
+olvastuk vissza. A mentés és a kulcsfájlok kimaradtak a forrásfeltöltésből.
+
+Helyi fájlok, kizárólag Gitből kizárva
+.env.local – a meglévő titkosítási értékek és az új rate/Cron titkok.
+.env.vercel-production.local – a Production Turnstile-beállítások és SITE_URL.
+A külön Production fájlt a Next.js helyi fejlesztői szervere nem tölti be;
+ezért az éles widget létrehozása nem változtatja meg a localhost belépését.
+A titkosított adatbázismentés továbbra is a .backups/ könyvtárban van.
+A .vercelignore ezeket a fájlokat/könyvtárakat kifejezetten kizárja a deployból.
+
+Cloudflare Turnstile
+Új widget: DEMETERS – presztizs-barber. Mód: Managed.
+A már meglévő bybence widgetet nem módosítottuk.
+Engedélyezett, Vercelben visszaigazolt hostname-ok:
+demeters.vercel.app
+presztizs-barber.vercel.app
+presztizs-barber-balogh-bence-projects.vercel.app
+presztizs-barber-git-security-hardening-balogh-bence-projects.vercel.app
+
+Kiadás és ellenőrzés
+Az új kiadás először Production célra, --skip-domain kapcsolóval épült meg.
+Ready állapotának ellenőrzése után promote művelettel az élő domainekre került.
+Deployment: dpl_E5HCR2JDP7KL7MBbBJfwNX3izQSg
+Forráskiadás URL-je:
+https://presztizs-barber-md1vo07wg-balogh-bence-projects.vercel.app
+Élő cím: https://demeters.vercel.app
+
+136 alkalmazásteszt sikeres; a titokellenőrzés és a forrásformázás ellenőrzése
+sikeres. A Vercel build Ready. Élő GET /: 200; GET /api/booking/config: 200,
+7 fodrásszal és 21 szolgáltatással. GET /api/guest/me süti nélkül: az elvárt 401.
+Az érvénytelen bot-tokenes POST 400/bot_failed választ adott még a levélküldés
+előtt. A Cloudflare Siteverify külön szándékosan hibás tokennél is igazolta,
+hogy a secret elfogadható (invalid-input-response, nem invalid-input-secret).
+Valódi vendégnek nem ment tesztlevél és tesztfoglalás sem készült.
+A Production /admin oldal publikus JavaScript-csomagjában is ellenőriztük,
+hogy pontosan a létrehozott Cloudflare-widget site key értéke szerepel.
+A kezdőoldali foglalás késleltetett betöltése miatt ez a modul nem feltétlenül
+szerepel a kezdő HTML közvetlen script-listájában.
+
+A Production változók beállítása a Preview környezetet nem konfigurálta át.
+Previewhoz külön, megfelelő adatbázis-/kulcs-/widget-beállítás szükséges.
+A CRON_SECRET elkészült, de új időzített worker/Cron feladatot ez a munka nem
+hozott létre: a négyórás emlékeztetők automatikus futtatása külön ütemezési feladat.
+
+Megismételhető feltöltő, értékek megjelenítése nélkül
+Előnézet:
+node --env-file=.env.local --env-file=.env.vercel-production.local --experimental-default-type=module scripts/push-vercel-env.mjs
+Alkalmazás a már összekapcsolt, pontosan ellenőrzött projektre:
+node --env-file=.env.local --env-file=.env.vercel-production.local --experimental-default-type=module scripts/push-vercel-env.mjs --apply
+A --turnstile-only kapcsoló csak a három widgetváltozót és SITE_URL-t kezeli.
+A feltöltő nem generál és nem cserél le titkosítási kulcsokat.
+Változók módosítása után új deployment szükséges.
+
+Források
+https://vercel.com/docs/environment-variables
+https://vercel.com/docs/builds/build-features
+https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/
