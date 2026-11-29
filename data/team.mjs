@@ -2,7 +2,7 @@ export const TEAM = [
   { id: 'demeter-tamas', name: 'Demeter Tamás' },
   { id: 'paliga-zoltan', name: 'Paliga Zoltán' },
   { id: 'kovacs-tibi', name: 'Kovács Tibi' },
-  { id: 'nehez-zsiros-bence', name: 'Nehéz-Zsíros-Bence' },
+  { id: 'nehez-zsiros-bence', name: 'Nehéz-Zsíros Bence' },
   { id: 'toth-dominik', name: 'Tóth Dominik' },
   { id: 'hunyadi-robert', name: 'Hunyadi Róbert' },
   { id: 'pelles-zsombor', name: 'Pelles Zsombor' },
