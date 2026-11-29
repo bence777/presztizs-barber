@@ -6,13 +6,13 @@ export default function Seo({ title, description, path = '/', language = 'hu', a
   const url = absoluteUrl(path);
   // Keep share images on the reachable deployment while the custom domain's DNS is pending.
   const imageOrigin = process.env.NEXT_PUBLIC_OG_ORIGIN || 'https://demeters.vercel.app';
-  const ogImage = new URL(`/images/demeters-og-${language === 'en' ? 'en' : 'hu'}-v1.png`, imageOrigin).href;
+  const ogImage = new URL('/images/demeters-og-v2.png', imageOrigin).href;
   const socialDescription = language === 'en'
     ? 'Men’s haircuts and beard grooming in the heart of Debrecen. Choose your DEMETERS barber and book online.'
     : 'Férfi hajvágás és szakállformázás Debrecen szívében. Válaszd a DEMETERS fodrászait, és foglalj online!';
   const imageAlt = language === 'en'
-    ? 'DEMETERS — Great hair. Great presence. Our salon in Debrecen.'
-    : 'DEMETERS — Jó haj. Jó megjelenés. Szalonunk Debrecenben.';
+    ? 'DEMETERS logo and our salon in Debrecen.'
+    : 'DEMETERS logó és szalonunk Debrecenben.';
   const hidden = noindex || isPreview();
   return <Head>
     <title>{title}</title>
