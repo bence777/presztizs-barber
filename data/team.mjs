@@ -2,13 +2,13 @@ export const TEAM = [
   { id: 'demeter-tamas', name: 'Demeter Tamás' },
   { id: 'paliga-zoltan', name: 'Paliga Zoltán' },
   { id: 'kovacs-tibi', name: 'Kovács Tibi' },
-  { id: 'nehez-zsiros-bence', name: 'Nehéz Zsíros Bence' },
+  { id: 'nehez-zsiros-bence', name: 'Nehéz-Zsíros-Bence' },
   { id: 'toth-dominik', name: 'Tóth Dominik' },
   { id: 'hunyadi-robert', name: 'Hunyadi Róbert' },
   { id: 'pelles-zsombor', name: 'Pelles Zsombor' },
 ];
 
-const normalizeName = name => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('hu').replace(/\s+/g, ' ').trim();
+const normalizeName = name => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('hu').replace(/[-\s]+/g, ' ').trim();
 export const matchTeamMember = (barbers, name) => name ? barbers.find(barber => normalizeName(barber.name) === normalizeName(name)) : undefined;
 
 // Keep the website, booking catalog and "any barber" availability in the same order.
@@ -18,7 +18,7 @@ export function getTeamBarbers(barbers, { includeMissing = false } = {}) {
     const profile = barbers.find(barber => barber.id === member.id) || matchTeamMember(barbers, member.name);
     if (profile?.active === false) return [];
     if (!profile && !includeMissing) return [];
-    return [{ ...member, ...profile, name: profile?.name || member.name }];
+    return [{ ...member, ...profile, name: member.id === 'nehez-zsiros-bence' ? member.name : profile?.name || member.name }];
   });
 }
 
