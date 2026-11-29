@@ -4,7 +4,12 @@ import { serializeJsonLd } from '../lib/seo/schema.mjs';
 
 export default function Seo({ title, description, path = '/', language = 'hu', alternates, schema, image, noindex = false }) {
   const url = absoluteUrl(path);
-  const ogImage = absoluteUrl(image || `/api/og?lang=${language}`);
+  const imageUrl = new URL(image || `/api/og?lang=${language}`, SITE.origin);
+  if (imageUrl.pathname === '/api/og') imageUrl.searchParams.set('v', 'salon-light-1');
+  const ogImage = imageUrl.href;
+  const imageAlt = language === 'en'
+    ? 'DEMETERS — Great hair. Great presence. Our salon in Debrecen.'
+    : 'DEMETERS — Jó haj. Jó megjelenés. Szalonunk Debrecenben.';
   const hidden = noindex || isPreview();
   return <Head>
     <title>{title}</title>
@@ -22,11 +27,13 @@ export default function Seo({ title, description, path = '/', language = 'hu', a
     <meta property="og:image" content={ogImage} key="og:image" />
     <meta property="og:image:width" content="1200" key="og:image:width" />
     <meta property="og:image:height" content="630" key="og:image:height" />
-    <meta property="og:image:alt" content={`${SITE.name} — ${title}`} key="og:image:alt" />
+    <meta property="og:image:alt" content={imageAlt} key="og:image:alt" />
+    <meta property="og:image:type" content="image/png" key="og:image:type" />
     <meta name="twitter:card" content="summary_large_image" key="twitter:card" />
     <meta name="twitter:title" content={title} key="twitter:title" />
     <meta name="twitter:description" content={description} key="twitter:description" />
     <meta name="twitter:image" content={ogImage} key="twitter:image" />
+    <meta name="twitter:image:alt" content={imageAlt} key="twitter:image:alt" />
     {schema && <script key="jsonld" type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />}
   </Head>;
 }
